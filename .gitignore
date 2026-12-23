@@ -1,0 +1,24 @@
+# Python / Django
+backend/.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+backend/.env
+backend/staticfiles/
+backend/media/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# Редакторы и ОС
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Логи
+*.log
