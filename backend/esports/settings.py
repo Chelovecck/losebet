@@ -66,8 +66,8 @@ DATABASES = {
     "default": {
         "ENGINE": os.getenv("DB_ENGINE", "django.db.backends.postgresql"),
         "NAME": os.getenv("DB_NAME", "esports_tournaments_db"),
-        "USER": os.getenv("DB_USER", "helpdesk_user"),
-        "PASSWORD": os.getenv("DB_PASSWORD", "helpdesk_pass"),
+        "USER": os.getenv("DB_USER", "esports_user"),
+        "PASSWORD": os.getenv("DB_PASSWORD", "esports_pass"),
         "HOST": os.getenv("DB_HOST", "localhost"),
         "PORT": os.getenv("DB_PORT", "5432"),
     }

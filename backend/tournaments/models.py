@@ -2,9 +2,7 @@ from django.contrib.auth.models import User
 from django.db import models
 from django.db.models import Q
 
-
 class Team(models.Model):
-    """Команда участников турнира."""
 
     name = models.CharField("Название", max_length=80, unique=True)
     tag = models.CharField("Тег", max_length=12, unique=True)
@@ -25,9 +23,7 @@ class Team(models.Model):
     def __str__(self):
         return f"[{self.tag}] {self.name}"
 
-
 class TeamMember(models.Model):
-    """Игрок в составе команды."""
 
     class Role(models.TextChoices):
         CAPTAIN = "captain", "Капитан"
@@ -50,9 +46,7 @@ class TeamMember(models.Model):
     def __str__(self):
         return f"{self.in_game_name} ({self.team.tag})"
 
-
 class Tournament(models.Model):
-    """Киберспортивный турнир."""
 
     class Game(models.TextChoices):
         CS2 = "cs2", "Counter-Strike 2"
@@ -116,9 +110,7 @@ class Tournament(models.Model):
     def __str__(self):
         return self.title
 
-
 class Registration(models.Model):
-    """Заявка на участие: команда или игрок."""
 
     class Status(models.TextChoices):
         PENDING = "pending", "На рассмотрении"
@@ -198,16 +190,13 @@ class Registration(models.Model):
         return "—"
 
     def is_managed_by(self, user):
-        """Капитан команды или сам игрок."""
         if not user or not user.is_authenticated:
             return False
         if self.player_id and self.player_id == user.id:
             return True
         return bool(self.team_id and self.team.captain_id == user.id)
 
-
 class Match(models.Model):
-    """Матч сетки или календаря."""
 
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Запланирован"

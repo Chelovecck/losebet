@@ -1,5 +1,3 @@
-"""Демо-данные: пользователи, команды, турниры."""
-
 from datetime import timedelta
 
 from django.contrib.auth.models import User
@@ -93,7 +91,6 @@ TEAMS = [
         ],
     },
 ]
-
 
 class Command(BaseCommand):
     help = "Создаёт демонстрационных пользователей, команды, турниры, сетки и результаты"

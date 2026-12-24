@@ -6,9 +6,7 @@ from rest_framework import serializers
 from .models import Match, Registration, Team, TeamMember, Tournament
 from .permissions import is_organizer
 
-
 # Пользователи
-
 
 class UserSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField(read_only=True)
@@ -21,9 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
     def get_full_name(self, obj):
         return obj.get_full_name() or obj.username
 
-
 # Команды
-
 
 class TeamMemberSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
@@ -32,7 +28,6 @@ class TeamMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = TeamMember
         fields = ["id", "user", "in_game_name", "role", "role_display", "joined_at"]
-
 
 class TeamBriefSerializer(serializers.ModelSerializer):
     captain_name = serializers.SerializerMethodField(read_only=True)
@@ -43,7 +38,6 @@ class TeamBriefSerializer(serializers.ModelSerializer):
 
     def get_captain_name(self, obj):
         return obj.captain.get_full_name() or obj.captain.username
-
 
 class TeamSerializer(serializers.ModelSerializer):
     captain = UserSerializer(read_only=True)
@@ -120,12 +114,9 @@ class TeamSerializer(serializers.ModelSerializer):
             return False
         return is_organizer(request.user) or obj.captain_id == request.user.id
 
-
 # Турниры
 
-
 class RegistrationBriefSerializer(serializers.ModelSerializer):
-    """Краткие данные участника."""
 
     kind = serializers.CharField(read_only=True)
     display_name = serializers.CharField(read_only=True)
@@ -134,7 +125,6 @@ class RegistrationBriefSerializer(serializers.ModelSerializer):
     class Meta:
         model = Registration
         fields = ["id", "kind", "display_name", "short_name", "seed"]
-
 
 class TournamentBriefSerializer(serializers.ModelSerializer):
     game_display = serializers.CharField(source="get_game_display", read_only=True)
@@ -160,7 +150,6 @@ class TournamentBriefSerializer(serializers.ModelSerializer):
             "max_participants",
             "prize_pool",
         ]
-
 
 class TournamentSerializer(serializers.ModelSerializer):
     created_by = UserSerializer(read_only=True)
@@ -278,7 +267,6 @@ class TournamentSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         return bool(request and is_organizer(request.user))
 
-
 class RegistrationSerializer(serializers.ModelSerializer):
     tournament = TournamentBriefSerializer(read_only=True)
     team = TeamBriefSerializer(read_only=True)
@@ -342,9 +330,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         user = self._user()
         return bool(user and obj.is_managed_by(user))
 
-
 class RegistrationUpdateSerializer(serializers.ModelSerializer):
-    """Изменение посева и комментария."""
 
     class Meta:
         model = Registration
@@ -364,9 +350,7 @@ class RegistrationUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Этот номер посева уже занят другим участником.")
         return value
 
-
 # Матчи
-
 
 class MatchSerializer(serializers.ModelSerializer):
     participant1 = RegistrationBriefSerializer(read_only=True)
@@ -421,7 +405,6 @@ class MatchSerializer(serializers.ModelSerializer):
         if not request:
             return False
         return is_organizer(request.user) and obj.status == Match.Status.FINISHED
-
 
 class MatchUpdateSerializer(serializers.ModelSerializer):
     class Meta:

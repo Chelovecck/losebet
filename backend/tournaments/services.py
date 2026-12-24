@@ -1,26 +1,19 @@
-"""Бизнес-логика: заявки, сетки, результаты, таблица."""
-
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from .models import Match, Registration, Team, Tournament
 
-
 # Участники
 
-
 def approved_participants(tournament):
-    """Подтверждённые участники в порядке посева."""
     regs = list(
         tournament.registrations.filter(status=Registration.Status.APPROVED).select_related("team", "player")
     )
     regs.sort(key=lambda r: (r.seed is None, r.seed if r.seed is not None else 0, r.created_at, r.id))
     return regs
 
-
 def can_manage_match(match, user):
-    """Организатор или участник матча."""
     if not user or not user.is_authenticated:
         return False
     if user.is_staff or user.is_superuser:
@@ -30,18 +23,14 @@ def can_manage_match(match, user):
             return True
     return False
 
-
 # Сетка
 
-
 def _seed_order(size):
-    """Порядок сеяных: 1, 8, 4, 5, 2, 7, 3, 6 для сетки на 8."""
     order = [1]
     while len(order) < size:
         total = len(order) * 2
         order = [x for seed in order for x in (seed, total + 1 - seed)]
     return order
-
 
 def round_title(fmt, round_number, total_rounds):
     if fmt == Tournament.Format.ROUND_ROBIN:
@@ -57,9 +46,7 @@ def round_title(fmt, round_number, total_rounds):
         return "1/8 финала"
     return f"Раунд {round_number}"
 
-
 def _place_winner(match):
-    """Переносит победителя в следующий матч."""
     if not match.next_match_id or match.winner_id is None or match.next_slot not in (1, 2):
         return
     nxt = Match.objects.get(pk=match.next_match_id)
@@ -69,9 +56,7 @@ def _place_winner(match):
     setattr(nxt, field, match.winner)
     nxt.save(update_fields=[field, "updated_at"])
 
-
 def _build_single_elimination(tournament, participants):
-    """Олимпийская сетка, при нехватке пар — bye."""
     count = len(participants)
     size = 1
     rounds_count = 0
@@ -122,9 +107,7 @@ def _build_single_elimination(tournament, participants):
         if match.status == Match.Status.BYE:
             _place_winner(match)
 
-
 def _build_round_robin(tournament, participants):
-    """Круговая система, метод круга."""
     rotation = list(participants)
     if len(rotation) % 2:
         rotation.append(None)  # фиктивный участник, если число игроков нечётное
@@ -147,10 +130,8 @@ def _build_round_robin(tournament, participants):
                 )
         rotation = [rotation[0]] + [rotation[-1]] + rotation[1:-1]
 
-
 @transaction.atomic
 def generate_bracket(tournament):
-    """Старт турнира и построение сетки."""
     if tournament.status == Tournament.Status.CANCELLED:
         raise ValidationError({"detail": "Турнир отменён."})
     if tournament.status in {Tournament.Status.ONGOING, Tournament.Status.COMPLETED}:
@@ -172,10 +153,8 @@ def generate_bracket(tournament):
     tournament.save(update_fields=["status", "champion", "updated_at"])
     return tournament
 
-
 @transaction.atomic
 def reset_bracket(tournament):
-    """Сброс сетки к регистрации."""
     if not tournament.matches.exists():
         raise ValidationError({"detail": "Сетка ещё не сформирована."})
     tournament.matches.all().delete()
@@ -184,12 +163,9 @@ def reset_bracket(tournament):
     tournament.save(update_fields=["status", "champion", "updated_at"])
     return tournament
 
-
 # Результаты
 
-
 def compute_standings(tournament):
-    """Турнирная таблица: 3 очка за победу."""
     registrations = approved_participants(tournament)
     table = {
         reg.id: {
@@ -241,9 +217,7 @@ def compute_standings(tournament):
         row["diff"] = row["score_for"] - row["score_against"]
     return rows
 
-
 def _apply_completion(tournament):
-    """Завершает круговой турнир, когда сыграны все матчи."""
     if tournament.format == Tournament.Format.SINGLE_ELIMINATION:
         return
     unfinished = tournament.matches.exclude(status__in=[Match.Status.FINISHED, Match.Status.BYE]).exists()
@@ -253,9 +227,7 @@ def _apply_completion(tournament):
         tournament.status = Tournament.Status.COMPLETED
         tournament.save(update_fields=["champion", "status", "updated_at"])
 
-
 def report_result(match, score1, score2, user):
-    """Фиксирует счёт и продвигает победителя."""
     if match.status == Match.Status.BYE:
         raise ValidationError({"detail": "Этот матч не проводится: участник прошёл дальше автоматически."})
     if match.status == Match.Status.FINISHED:
@@ -300,9 +272,7 @@ def report_result(match, score1, score2, user):
 
     return match
 
-
 def _clear_downstream(match, old_winner):
-    """Очищает зависимые матчи сетки."""
     if not match.next_match_id:
         return
     nxt = Match.objects.select_related("participant1", "participant2", "winner").get(pk=match.next_match_id)
@@ -331,10 +301,8 @@ def _clear_downstream(match, old_winner):
             nxt.status = Match.Status.SCHEDULED
         nxt.save()
 
-
 @transaction.atomic
 def reset_result(match, user=None):
-    """Сброс результата матча и зависимых матчей."""
     if match.status != Match.Status.FINISHED:
         raise ValidationError({"detail": "Сбросить можно только завершённый матч."})
 
@@ -357,18 +325,14 @@ def reset_result(match, user=None):
         tournament.save(update_fields=["status", "champion", "updated_at"])
     return match
 
-
 # Регистрация
-
 
 def active_registrations(tournament):
     return tournament.registrations.filter(
         status__in=[Registration.Status.PENDING, Registration.Status.APPROVED]
     )
 
-
 def register_participant(tournament, user, team_id=None, comment=""):
-    """Подача заявки на участие."""
     if tournament.status != Tournament.Status.REGISTRATION:
         raise ValidationError({"detail": "Регистрация на этот турнир закрыта."})
     if tournament.registration_deadline and timezone.now() > tournament.registration_deadline:
@@ -416,7 +380,6 @@ def register_participant(tournament, user, team_id=None, comment=""):
     )
     return registration, True
 
-
 def approve_registration(registration, user):
     if registration.tournament.status != Tournament.Status.REGISTRATION:
         raise ValidationError({"detail": "Регистрация на турнир уже закрыта."})
@@ -432,7 +395,6 @@ def approve_registration(registration, user):
     registration.save(update_fields=["status", "reviewed_by", "reviewed_at"])
     return registration
 
-
 def reject_registration(registration, user, admin_comment=""):
     if registration.tournament.status != Tournament.Status.REGISTRATION:
         raise ValidationError({"detail": "Регистрация на турнир уже закрыта."})
@@ -444,7 +406,6 @@ def reject_registration(registration, user, admin_comment=""):
     registration.reviewed_at = timezone.now()
     registration.save(update_fields=["status", "admin_comment", "reviewed_by", "reviewed_at"])
     return registration
-
 
 def withdraw_registration(registration, user):
     if registration.tournament.status != Tournament.Status.REGISTRATION:
