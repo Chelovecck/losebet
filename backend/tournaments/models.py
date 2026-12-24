@@ -118,7 +118,7 @@ class Tournament(models.Model):
 
 
 class Registration(models.Model):
-    """Заявка на участие в турнире: команда (для командных) или игрок (для личных)."""
+    """Заявка на участие: команда или игрок."""
 
     class Status(models.TextChoices):
         PENDING = "pending", "На рассмотрении"
@@ -185,7 +185,7 @@ class Registration(models.Model):
         if self.team_id:
             return self.team.name
         if self.player_id:
-            # В личных турнирах основной идентификатор — никнейм игрока
+            # в личных турнирах показываем ник
             return self.player.username
         return "—"
 
@@ -207,7 +207,7 @@ class Registration(models.Model):
 
 
 class Match(models.Model):
-    """Матч сетки (плей-офф) или календаря (круговая система)."""
+    """Матч сетки или календаря."""
 
     class Status(models.TextChoices):
         SCHEDULED = "scheduled", "Запланирован"

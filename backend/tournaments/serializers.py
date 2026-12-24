@@ -7,9 +7,7 @@ from .models import Match, Registration, Team, TeamMember, Tournament
 from .permissions import is_organizer
 
 
-# ---------------------------------------------------------------------------
 # Пользователи
-# ---------------------------------------------------------------------------
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -24,9 +22,7 @@ class UserSerializer(serializers.ModelSerializer):
         return obj.get_full_name() or obj.username
 
 
-# ---------------------------------------------------------------------------
 # Команды
-# ---------------------------------------------------------------------------
 
 
 class TeamMemberSerializer(serializers.ModelSerializer):
@@ -125,13 +121,11 @@ class TeamSerializer(serializers.ModelSerializer):
         return is_organizer(request.user) or obj.captain_id == request.user.id
 
 
-# ---------------------------------------------------------------------------
 # Турниры
-# ---------------------------------------------------------------------------
 
 
 class RegistrationBriefSerializer(serializers.ModelSerializer):
-    """Краткие данные участника для сетки, таблицы и матчей."""
+    """Краткие данные участника."""
 
     kind = serializers.CharField(read_only=True)
     display_name = serializers.CharField(read_only=True)
@@ -350,7 +344,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
 
 
 class RegistrationUpdateSerializer(serializers.ModelSerializer):
-    """Изменение посева и комментария организатором."""
+    """Изменение посева и комментария."""
 
     class Meta:
         model = Registration
@@ -371,9 +365,7 @@ class RegistrationUpdateSerializer(serializers.ModelSerializer):
         return value
 
 
-# ---------------------------------------------------------------------------
 # Матчи
-# ---------------------------------------------------------------------------
 
 
 class MatchSerializer(serializers.ModelSerializer):

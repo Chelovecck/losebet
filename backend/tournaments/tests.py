@@ -393,13 +393,13 @@ class SingleEliminationTests(BaseAPITestCase):
         self.assertEqual(len(byes), 3)
         self.assertEqual(len(played), 1)
         self.assertEqual({m["winner"]["seed"] for m in byes}, {1, 2, 3})
-        # Сеяные 1 и 2 разведены по разным полуфиналам
+        # сеяные 1 и 2 в разных полуфиналах
         self.assertEqual(second_round[0]["participant1"]["seed"], 1)
         self.assertEqual(second_round[1]["participant1"]["seed"], 2)
-        # В одном полуфинале уже есть победитель прохода, во втором — нет
+        # один полуфинал уже решён проходом
         self.assertEqual(second_round[0]["participant2"], None)
 
-        # Играем единственный матч первого раунда: сеяный 4 (team_d) против сеяного 5 (EPS)
+        # играем полуфинал team_d — EPS
         quarter = played[0]
         result = self._report(quarter["id"], 2, 1)
         self.assertEqual(result.status_code, 200, result.data)
@@ -483,7 +483,7 @@ class SingleEliminationTests(BaseAPITestCase):
         self._start(tournament["id"])
 
         first_round = self._bracket(tournament["id"])["rounds"][0]["matches"]
-        # semi 1: ALF (seed 1) vs DEL (seed 4); semi 2: BET (seed 2) vs GAM (seed 3)
+        # полуфиналы: ALF—DEL, BET—GAM
         self.assertEqual(self._report(first_round[0]["id"], 2, 0).status_code, 200)
         self.assertEqual(self._report(first_round[1]["id"], 2, 1).status_code, 200)
 
@@ -510,7 +510,7 @@ class SingleEliminationTests(BaseAPITestCase):
         self.assertEqual(final["participant2"]["short_name"], "BET")
         self.assertIsNone(final["score1"])
 
-        # Сбрасываем полуфинал 1 — участник из него исчезает из финала, второй остаётся
+        # сброс полуфинала убирает его участника из финала
         reset_semi = self.client.post(f"/api/matches/{first_round[0]['id']}/reset/")
         self.assertEqual(reset_semi.status_code, 200)
         bracket = self._bracket(tournament["id"])
@@ -519,7 +519,7 @@ class SingleEliminationTests(BaseAPITestCase):
         self.assertEqual(final["participant2"]["short_name"], "BET")
         self.assertEqual(final["status"], "scheduled")
 
-        # Переигрываем полуфинал с другим победителем — в финал проходит DEL
+        # переигрываем полуфинал — в финал выходит DEL
         changed = self._report(first_round[0]["id"], 0, 2)
         self.assertEqual(changed.status_code, 200)
         bracket = self._bracket(tournament["id"])
@@ -527,7 +527,7 @@ class SingleEliminationTests(BaseAPITestCase):
         self.assertEqual(final["participant1"]["short_name"], "DEL")
         self.assertEqual(final["participant2"]["short_name"], "BET")
 
-        # Сброс полуфинала 2 при уже сыгранном финале также сбрасывает финал
+        # сброс полуфинала сбрасывает и финал
         self.assertEqual(self._report(final["id"], 2, 0).status_code, 200)
         reset_second_semi = self.client.post(f"/api/matches/{first_round[1]['id']}/reset/")
         self.assertEqual(reset_second_semi.status_code, 200)
@@ -571,7 +571,7 @@ class RoundRobinTests(BaseAPITestCase):
                 result = self._report(match["id"], score2, score1)
             self.assertEqual(result.status_code, 200, result.data)
 
-        # Альфа выигрывает все матчи, Бета — два, Гамма — один, Дельта — ни одного
+        # Альфа 3 победы, Бета 2, Гамма 1, Дельта 0
         play("ALF", "BET", 2, 0)
         play("ALF", "GAM", 2, 1)
         play("ALF", "DEL", 2, 0)
@@ -604,7 +604,7 @@ class RoundRobinTests(BaseAPITestCase):
         self.assertEqual(bracket["status"], "completed")
         self.assertEqual(bracket["champion"]["display_name"], "Альфа")
 
-        # Сброс любого матча возвращает турнир в игру и убирает победителя
+        # сброс возвращает турнир в игру
         last_match = by_tag[frozenset(["GAM", "DEL"])]
         self.client.force_authenticate(self.organizer)
         reset = self.client.post(f"/api/matches/{last_match['id']}/reset/")

@@ -14,9 +14,7 @@ function getCookie(name) {
 
 let csrfRequest = null
 
-/**
- * Гарантирует наличие CSRF-cookie. Django выдаёт токен на /api/auth/csrf/.
- */
+// запрашивает CSRF-cookie, если её ещё нет
 export function ensureCsrf() {
   if (!csrfRequest) {
     csrfRequest = api.get('/auth/csrf/').catch(() => null)
@@ -42,9 +40,7 @@ api.interceptors.request.use(async (config) => {
   return config
 })
 
-/**
- * Достаёт человекочитаемое сообщение из ответа DRF.
- */
+// текст ошибки из ответа DRF
 export function extractError(error, fallback = 'Что-то пошло не так. Попробуйте ещё раз.') {
   const data = error?.response?.data
   if (!data) return error?.message || fallback

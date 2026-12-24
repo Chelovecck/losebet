@@ -1,7 +1,3 @@
-"""
-Django settings for esports project.
-"""
-
 import os
 from pathlib import Path
 
@@ -135,12 +131,11 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 
-# Свои имена cookie: HelpDesk и Losebet работают на одном localhost (разные порты),
-# а cookie браузер разделяет только по хосту — с общими именами сессии затирали бы друг друга.
+# свои cookie, чтобы не пересекаться с другими сайтами на localhost
 SESSION_COOKIE_NAME = "losebet_sessionid"
 CSRF_COOKIE_NAME = "losebet_csrftoken"
 
-# SPA-аутентификация: cookie-сессия + CSRF-токен, читаемый из JS
+# CSRF-cookie должен читать JS
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SAMESITE = "Lax"

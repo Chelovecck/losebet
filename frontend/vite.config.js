@@ -1,12 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// Фронтенд обращается к Django через прокси, поэтому cookie-сессия и CSRF
-// работают как при одном источнике (same-origin).
+// прокси на Django: cookie и CSRF работают как на одном источнике
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Losebet живёт на 5174, чтобы не конфликтовать с HelpDesk (он на 5173).
+    // порт 5174, strictPort — не переезжать на занятый порт
     port: 5174,
     strictPort: true,
     proxy: {

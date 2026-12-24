@@ -57,7 +57,7 @@ const GAME_SHORT_LABELS = {
   other: 'Другая игра',
 }
 
-/** Короткое название дисциплины для таблиц («CS2», «Dota 2», «EA FC»). */
+// CS2, Dota 2, EA FC
 export function gameShortLabel(value) {
   return GAME_SHORT_LABELS[value] || value || '—'
 }
@@ -67,7 +67,7 @@ const FORMAT_SHORT_LABELS = {
   round_robin: 'Круговая',
 }
 
-/** Короткое название формата для таблиц. */
+// плей-офф / круговая
 export function formatShortLabel(value) {
   return FORMAT_SHORT_LABELS[value] || value || '—'
 }
@@ -95,7 +95,7 @@ export function formatDateTime(value) {
   return dateTimeFormatter.format(date)
 }
 
-/** Короткий формат для таблиц: «21.12, 19:05». */
+// 21.12, 19:05
 export function formatShortDateTime(value) {
   if (!value) return '—'
   const date = new Date(value)
@@ -126,7 +126,7 @@ function pad(number) {
   return String(number).padStart(2, '0')
 }
 
-/** ISO-дата → значение для <input type="datetime-local"> в локальном времени. */
+// ISO -> datetime-local
 export function toDateTimeInput(value) {
   if (!value) return ''
   const date = new Date(value)
@@ -134,7 +134,7 @@ export function toDateTimeInput(value) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-/** Значение <input type="datetime-local"> → ISO-строка для API (или null). */
+// datetime-local -> ISO
 export function fromDateTimeInput(value) {
   if (!value) return null
   const date = new Date(value)

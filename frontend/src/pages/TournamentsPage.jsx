@@ -103,7 +103,7 @@ export default function TournamentsPage() {
     setParams({})
   }
 
-  // Поиск с задержкой, чтобы не дёргать API на каждое нажатие
+  // задержка поиска
   useEffect(() => {
     const current = params.get('search') || ''
     if (searchInput === current) return undefined
@@ -137,7 +137,7 @@ export default function TournamentsPage() {
     return () => controller.abort()
   }, [params])
 
-  // Боковая сводка: ближайшие матчи и заявки на модерации
+  // сводка справа
   useEffect(() => {
     let cancelled = false
 
@@ -158,7 +158,7 @@ export default function TournamentsPage() {
           pending: pendingRes ? pendingRes.data.results || [] : [],
         })
       } catch {
-        // Сводка не критична для страницы
+        // ошибки сводки не важны
       }
     }
 

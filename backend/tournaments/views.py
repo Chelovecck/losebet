@@ -25,14 +25,9 @@ from .serializers import (
 )
 from . import services
 
-
-# ---------------------------------------------------------------------------
 # Аутентификация
-# ---------------------------------------------------------------------------
-
 
 class AuthViewSet(viewsets.ViewSet):
-    """Аутентификация через сессии (login/logout/me/csrf)."""
 
     permission_classes = []
 
@@ -61,12 +56,9 @@ class AuthViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=["get"], url_path="csrf", permission_classes=[])
     def csrf(self, request):
-        """Выдаёт CSRF-токен и устанавливает cookie для SPA-клиента."""
         return Response({"csrfToken": get_token(request)}, status=status.HTTP_200_OK)
 
-
 class RegisterViewSet(viewsets.ViewSet):
-    """Регистрация обычного пользователя (игрока / капитана)."""
 
     permission_classes = []
 
@@ -91,9 +83,7 @@ class RegisterViewSet(viewsets.ViewSet):
         )
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
-
 class UserViewSet(viewsets.ReadOnlyModelViewSet):
-    """Список игроков (для добавления в состав команды)."""
 
     serializer_class = UserSerializer
     pagination_class = None
@@ -107,14 +97,9 @@ class UserViewSet(viewsets.ReadOnlyModelViewSet):
             )
         return qs
 
-
-# ---------------------------------------------------------------------------
 # Команды
-# ---------------------------------------------------------------------------
-
 
 class TeamViewSet(viewsets.ModelViewSet):
-    """Команды: создание, состав, редактирование капитаном."""
 
     queryset = Team.objects.select_related("captain").prefetch_related("memberships__user").all()
     serializer_class = TeamSerializer
@@ -150,7 +135,6 @@ class TeamViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="mine")
     def mine(self, request):
-        """Команды, в которых пользователь состоит (включая капитанство)."""
         qs = (
             self.get_queryset()
             .filter(Q(captain=request.user) | Q(memberships__user=request.user))
@@ -200,14 +184,9 @@ class TeamViewSet(viewsets.ModelViewSet):
         team = self.get_queryset().get(pk=team.pk)
         return Response(TeamSerializer(team, context={"request": request}).data)
 
-
-# ---------------------------------------------------------------------------
-# Заявки на участие
-# ---------------------------------------------------------------------------
-
+# Заявки
 
 class RegistrationViewSet(viewsets.ReadOnlyModelViewSet):
-    """Заявки на участие: модерация организатором, отзыв участником, посев."""
 
     serializer_class = RegistrationSerializer
 
@@ -222,7 +201,7 @@ class RegistrationViewSet(viewsets.ReadOnlyModelViewSet):
         ).all()
         user = self.request.user
         if not is_organizer(user):
-            # Одобренные участники видны всем, остальные заявки — только свои (капитан команды / игрок)
+            # остальные заявки видны только своим
             qs = qs.filter(Q(status=Registration.Status.APPROVED) | Q(player=user) | Q(team__captain=user))
 
         params = self.request.query_params
@@ -279,14 +258,9 @@ class RegistrationViewSet(viewsets.ReadOnlyModelViewSet):
         serializer.save()
         return Response(self._serialize(registration))
 
-
-# ---------------------------------------------------------------------------
 # Турниры
-# ---------------------------------------------------------------------------
-
 
 class TournamentViewSet(viewsets.ModelViewSet):
-    """Турниры: создание организатором, регистрация, запуск сетки, статистика."""
 
     serializer_class = TournamentSerializer
 
@@ -326,7 +300,7 @@ class TournamentViewSet(viewsets.ModelViewSet):
             )
         )
         if not is_organizer(self.request.user):
-            # Черновики видит только организатор
+            # черновики только для организатора
             qs = qs.exclude(status=Tournament.Status.DRAFT)
         params = self.request.query_params
         for field in ("status", "format", "participant_type", "game"):
@@ -361,7 +335,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="register")
     def register(self, request, pk=None):
-        """Регистрация команды (капитан) или игрока (для личных турниров)."""
         tournament = self.get_object()
         try:
             registration, created = services.register_participant(
@@ -384,7 +357,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="start")
     def start(self, request, pk=None):
-        """Старт турнира и автоматическое построение сетки/календаря."""
         tournament = self.get_object()
         try:
             services.generate_bracket(tournament)
@@ -394,7 +366,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="reset-bracket")
     def reset_bracket(self, request, pk=None):
-        """Сброс сетки: турнир возвращается к этапу регистрации."""
         tournament = self.get_object()
         try:
             services.reset_bracket(tournament)
@@ -404,7 +375,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="complete")
     def complete(self, request, pk=None):
-        """Досрочное завершение турнира, если все матчи уже сыграны."""
         tournament = self.get_object()
         if tournament.status != Tournament.Status.ONGOING:
             return Response({"detail": "Завершить можно только идущий турнир."}, status=status.HTTP_400_BAD_REQUEST)
@@ -438,7 +408,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["get"], url_path="bracket")
     def bracket(self, request, pk=None):
-        """Сетка плей-офф или календарь круговой системы, сгруппированные по раундам."""
         tournament = self.get_object()
         matches = list(
             tournament.matches.select_related(
@@ -479,7 +448,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["get"], url_path="standings")
     def standings(self, request, pk=None):
-        """Турнирная таблица (только для круговой системы)."""
         tournament = self.get_object()
         if tournament.format != Tournament.Format.ROUND_ROBIN:
             return Response({"format": tournament.format, "rows": []})
@@ -502,7 +470,6 @@ class TournamentViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="stats", permission_classes=[IsOrganizer])
     def stats(self, request):
-        """Сводка для дашборда организатора."""
         tournaments = Tournament.objects.all()
         pending_qs = Registration.objects.filter(
             status=Registration.Status.PENDING, tournament__status=Tournament.Status.REGISTRATION
@@ -528,14 +495,9 @@ class TournamentViewSet(viewsets.ModelViewSet):
         }
         return Response(data)
 
-
-# ---------------------------------------------------------------------------
-# Матчи и результаты
-# ---------------------------------------------------------------------------
-
+# Матчи
 
 class MatchViewSet(viewsets.ReadOnlyModelViewSet):
-    """Матчи: просмотр, время проведения, старт, фиксация и сброс результата."""
 
     serializer_class = MatchSerializer
 

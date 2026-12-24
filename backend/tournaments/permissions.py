@@ -6,7 +6,7 @@ def is_organizer(user):
 
 
 class IsOrganizer(permissions.BasePermission):
-    """Только организатор турниров (staff / суперпользователь)."""
+    """Только организатор."""
 
     message = "Недостаточно прав: действие доступно только организатору турниров."
 

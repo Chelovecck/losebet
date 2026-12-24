@@ -1,8 +1,4 @@
-"""Создание демонстрационных пользователей, команд и турниров.
-
-Использование:
-    python manage.py seed_demo
-"""
+"""Демо-данные: пользователи, команды, турниры."""
 
 from datetime import timedelta
 
@@ -15,12 +11,12 @@ from tournaments import services
 from tournaments.models import Match, Registration, Team, TeamMember, Tournament
 
 USERS = [
-    # Организаторы
+    # организаторы
     {"username": "admin", "password": "admin12345", "first_name": "Главный", "last_name": "Администратор",
      "email": "admin@esports.local", "is_staff": True, "is_superuser": True},
     {"username": "organizer", "password": "organizer12345", "first_name": "Ольга", "last_name": "Организатор",
      "email": "organizer@esports.local", "is_staff": True, "is_superuser": False},
-    # Капитаны команд (пароль captain12345)
+    # капитаны (пароль captain12345)
     {"username": "chopper", "password": "captain12345", "first_name": "Леонид", "last_name": "Вишняков",
      "email": "chopper@esports.local"},
     {"username": "fallen", "password": "captain12345", "first_name": "Габриэл", "last_name": "Толедо",
@@ -118,7 +114,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        # --- Пользователи ---
+        # пользователи
         users = {}
         for raw in USERS:
             data = dict(raw)
@@ -132,7 +128,7 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.SUCCESS(f"Создан пользователь {user.username} / {password}"))
             users[user.username] = user
 
-        # --- Команды ---
+        # команды
         teams = {}
         for raw in TEAMS:
             team, created = Team.objects.get_or_create(
@@ -163,7 +159,7 @@ class Command(BaseCommand):
         admin = users["admin"]
         reviewer = organizer
 
-        # --- Турнир 1: олимпийская система, команды, идёт (финал ещё не сыгран) ---
+        # CS2, плей-офф, идёт
         cs2_cup = Tournament.objects.create(
             title="CS2: Кубок осени",
             game=Tournament.Game.CS2,
@@ -182,12 +178,11 @@ class Command(BaseCommand):
         for seed, tag in enumerate(["SPIRIT", "FURIA", "MOUZ"], start=1):
             self._add_registration(cs2_cup, reviewer, team=teams[tag], seed=seed)
         services.generate_bracket(cs2_cup)
-        # На 3 команды: Team Spirit проходит в финал автоматически (bye),
-        # в полуфинале FURIA обыгрывает MOUZ, впереди финал Team Spirit — FURIA.
+        # 3 команды: Team Spirit проходит в финал без игры
         semifinal = cs2_cup.matches.get(round_number=1, position=2)
         services.report_result(semifinal, 2, 1, admin)
 
-        # --- Турнир 2: круговая система, команды, идёт (сыграна часть матчей) ---
+        # Dota 2, круговая, идёт
         dota_league = Tournament.objects.create(
             title="Dota 2: Лига выходного дня",
             game=Tournament.Game.DOTA2,
@@ -210,7 +205,7 @@ class Command(BaseCommand):
         for match, (score1, score2) in zip(league_matches, [(2, 1), (2, 0)]):
             services.report_result(match, score1, score2, admin)
 
-        # --- Турнир 3: олимпийская система, одиночные игроки, открыта регистрация ---
+        # VALORANT, личный, регистрация
         valorant_cup = Tournament.objects.create(
             title="VALORANT: Solo Cup",
             game=Tournament.Game.VALORANT,
@@ -236,7 +231,7 @@ class Command(BaseCommand):
             comment="Готов играть в любое время после 18:00.",
         )
 
-        # --- Турнир 4: круговая система, одиночные игроки, открыта регистрация ---
+        # EA FC, личный, регистрация
         fc_cup = Tournament.objects.create(
             title="EA Sports FC: Зимний кубок",
             game=Tournament.Game.FC,
