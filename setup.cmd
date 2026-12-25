@@ -19,29 +19,31 @@ if not exist ".venv\Scripts\python.exe" (
 if errorlevel 1 goto fail
 if not exist ".env" copy /y ".env.example" ".env" >nul
 
-echo [2/4] База данных PostgreSQL...
+echo [2/4] База данных...
 set "PSQL="
 where psql >nul 2>nul && set "PSQL=psql"
 if not defined PSQL if exist "C:\Program Files\PostgreSQL\18\bin\psql.exe" set "PSQL=C:\Program Files\PostgreSQL\18\bin\psql.exe"
 if not defined PSQL if exist "C:\Program Files\PostgreSQL\17\bin\psql.exe" set "PSQL=C:\Program Files\PostgreSQL\17\bin\psql.exe"
 if not defined PSQL if exist "C:\Program Files\PostgreSQL\16\bin\psql.exe" set "PSQL=C:\Program Files\PostgreSQL\16\bin\psql.exe"
-if not defined PSQL goto no_psql
+if not defined PSQL goto use_sqlite
 
 set /p "PGPASS=Введите пароль пользователя postgres (по умолчанию postgres): "
 if "%PGPASS%"=="" set "PGPASS=postgres"
 set "PGPASSWORD=%PGPASS%"
+"%PSQL%" -U postgres -h localhost -c "SELECT 1" >nul 2>nul
+if errorlevel 1 goto use_sqlite
 "%PSQL%" -U postgres -h localhost -tc "SELECT 1 FROM pg_roles WHERE rolname='esports_user'" 2>nul | findstr "1" >nul
-if errorlevel 1 "%PSQL%" -U postgres -h localhost -c "CREATE ROLE esports_user LOGIN PASSWORD 'esports_pass' CREATEDB;" 2>nul
+if errorlevel 1 "%PSQL%" -U postgres -h localhost -c "CREATE ROLE esports_user LOGIN PASSWORD 'esports_pass' CREATEDB;" >nul 2>nul
 "%PSQL%" -U postgres -h localhost -tc "SELECT 1 FROM pg_database WHERE datname='esports_tournaments_db'" 2>nul | findstr "1" >nul
-if errorlevel 1 "%PSQL%" -U postgres -h localhost -c "CREATE DATABASE esports_tournaments_db OWNER esports_user ENCODING 'UTF8';" 2>nul
+if errorlevel 1 "%PSQL%" -U postgres -h localhost -c "CREATE DATABASE esports_tournaments_db OWNER esports_user ENCODING 'UTF8';" >nul 2>nul
+"%PSQL%" -U postgres -h localhost -d esports_tournaments_db -c "SELECT 1" >nul 2>nul
+if errorlevel 1 goto use_sqlite
 "%PSQL%" -U postgres -h localhost -d esports_tournaments_db -c "GRANT ALL ON SCHEMA public TO esports_user;" >nul 2>nul
 goto migrate
 
-:no_psql
-echo PostgreSQL не найден в PATH. Создайте базу вручную:
-echo   CREATE ROLE esports_user LOGIN PASSWORD 'esports_pass' CREATEDB;
-echo   CREATE DATABASE esports_tournaments_db OWNER esports_user ENCODING 'UTF8';
-pause
+:use_sqlite
+echo PostgreSQL недоступен — используется SQLite (backend\db.sqlite3).
+".venv\Scripts\python.exe" -c "from pathlib import Path; p=Path('.env'); t=p.read_text(encoding='utf-8'); t=t.replace('DB_ENGINE=django.db.backends.postgresql','DB_ENGINE=django.db.backends.sqlite3').replace('DB_NAME=esports_tournaments_db','DB_NAME=db.sqlite3'); p.write_text(t, encoding='utf-8')"
 
 :migrate
 echo [3/4] Миграции и демо-данные...
@@ -59,6 +61,7 @@ if errorlevel 1 goto fail
 echo.
 echo Готово. Запуск: start-prod.cmd (только Django, http://127.0.0.1:8001)
 echo или start-all.cmd (Django + Vite, http://localhost:5174).
+echo Для запуска в Docker: start-docker.cmd
 pause
 exit /b 0
 
