@@ -27,9 +27,7 @@ if not defined PSQL if exist "C:\Program Files\PostgreSQL\17\bin\psql.exe" set "
 if not defined PSQL if exist "C:\Program Files\PostgreSQL\16\bin\psql.exe" set "PSQL=C:\Program Files\PostgreSQL\16\bin\psql.exe"
 if not defined PSQL goto use_sqlite
 
-set /p "PGPASS=Введите пароль пользователя postgres (по умолчанию postgres): "
-if "%PGPASS%"=="" set "PGPASS=postgres"
-set "PGPASSWORD=%PGPASS%"
+set "PGPASSWORD=postgres"
 "%PSQL%" -U postgres -h localhost -c "SELECT 1" >nul 2>nul
 if errorlevel 1 goto use_sqlite
 "%PSQL%" -U postgres -h localhost -tc "SELECT 1 FROM pg_roles WHERE rolname='esports_user'" 2>nul | findstr "1" >nul
